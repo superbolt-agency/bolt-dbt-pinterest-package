@@ -82,8 +82,13 @@ WITH
         {%- for dimension in dimensions %}
         {{ dimension }},
         {%-  endfor %}
+        {#- *_rate columns are conversion rates: a sum over a week or month means nothing, so roll-ups leave them NULL -#}
         {% for measure in measures -%}
+        {%- if date_granularity != 'day' and measure.endswith('_rate') %}
+        CAST(NULL AS float) as {{ measure }}
+        {%- else %}
         COALESCE(SUM({{ measure }}),0) as {{ measure }}
+        {%- endif %}
         {%- if not loop.last %},{%- endif %}
         {% endfor %}
     FROM insights
